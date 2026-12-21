@@ -75,6 +75,8 @@ fi
 
 mv "${TMP_PATH}" "${FINAL_PATH}"
 log "Backup erfolgreich geschrieben."
+# Zeitpunkt der letzten gelungenen Sicherung fuer den Healthcheck festhalten.
+echo "${FINAL_PATH}" > "${BASE_DIR}/.last_success"
 
 # Rotation: Neueste Dateien bleiben erhalten, aeltere werden geloescht.
 FILES_TO_DELETE="$(find "${TARGET_DIR}" -maxdepth 1 -type f -name '*.sql.gz' | sort -r | tail -n +"$((RETENTION + 1))" || true)"

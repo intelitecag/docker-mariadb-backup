@@ -42,6 +42,9 @@ else
     fi
 fi
 
+# Startzeit fuer den Healthcheck, solange noch keine Sicherung gelungen ist.
+date +%s > /tmp/container_started
+
 log_info "Starte BusyBox crond im Vordergrund."
 # BusyBox crond ist in restriktiven Runtime Profilen robuster als dcron.
 exec busybox crond -f -l 8 -L "${LOG_FILE}"

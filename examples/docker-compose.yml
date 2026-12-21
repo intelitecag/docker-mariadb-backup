@@ -48,7 +48,8 @@ services:
     networks:
       - backup-net
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'crond -f' >/dev/null || exit 1"]
+      # Prueft crond und das Alter der letzten gelungenen Sicherung (BACKUP_MAX_AGE_HOURS)
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
       interval: 30s
       timeout: 5s
       retries: 3

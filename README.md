@@ -17,7 +17,7 @@
 - Kein Binaerlog auf dem Server noetig
 - Atomarer Write mit `.tmp` und `mv` gegen unvollstaendige Dateien
 - Retention Policy getrennt pro Backup Typ
-- Healthcheck ueber laufenden `crond` Prozess
+- Healthcheck: `crond` laeuft und die letzte gelungene Sicherung ist hoechstens `BACKUP_MAX_AGE_HOURS` alt
 
 ## Quick Start
 
@@ -56,6 +56,7 @@ Ein vollstaendiges Compose Beispiel befindet sich unter `examples/docker-compose
 | `RETENTION_WEEKLY` | `4` | Anzahl Weekly Backups |
 | `RETENTION_MONTHLY` | `6` | Anzahl Monthly Backups |
 | `BACKUP_PREFIX` | `mariadb` | Dateinamen Prefix |
+| `BACKUP_MAX_AGE_HOURS` | `26` | Hoechstalter der letzten gelungenen Sicherung in Stunden, danach meldet der Healthcheck `unhealthy` |
 | `TZ` | `Europe/Zurich` | Zeitzone fuer Cron |
 
 ## Backup Schedule
@@ -98,7 +99,14 @@ Alle Meldungen aus `entrypoint.sh`, Cron und `backup.sh` landen in `/backup/back
 
 ## Healthcheck
 
-Das Image enthaelt einen Docker `HEALTHCHECK`, der mit `pgrep crond` prueft, ob der Cron Daemon aktiv ist.
+Das Image enthaelt einen Docker `HEALTHCHECK` (`/usr/local/bin/healthcheck.sh`). Der Container gilt als `unhealthy`, wenn
+
+- der Cron Daemon nicht laeuft oder
+- die letzte gelungene Sicherung aelter als `BACKUP_MAX_AGE_HOURS` ist (Standard 26 Stunden, also ein verpasster taeglicher Lauf plus Reserve).
+
+Jede gelungene Sicherung schreibt ihren Pfad nach `/backup/.last_success`, der Healthcheck wertet deren Aenderungszeit aus. Gibt es noch keine gelungene Sicherung, gilt dieselbe Frist ab dem Start des Containers. Die Meldung des Healthchecks zeigt `docker inspect --format '{{json .State.Health}}' mariadb-backup`.
+
+Wer in Compose einen eigenen `healthcheck` setzt, ersetzt diese Pruefung. Fuer die Pruefung des Sicherungsalters dort `test: ["CMD", "/usr/local/bin/healthcheck.sh"]` verwenden.
 
 ## Eigenes Image bauen
 

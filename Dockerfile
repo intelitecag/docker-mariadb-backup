@@ -23,19 +23,21 @@ ENV MARIADB_HOST=mariadb \
     RETENTION_WEEKLY=4 \
     RETENTION_MONTHLY=6 \
     BACKUP_PREFIX=mariadb \
+    BACKUP_MAX_AGE_HOURS=26 \
     TZ=Europe/Zurich
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY backup.sh /usr/local/bin/backup.sh
+COPY healthcheck.sh /usr/local/bin/healthcheck.sh
 COPY crontab /etc/crontabs/root
 
-RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/backup.sh && \
+RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/backup.sh /usr/local/bin/healthcheck.sh && \
     chmod 0600 /etc/crontabs/root && \
     mkdir -p /backup
 
 VOLUME ["/backup"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD pgrep -f "crond -f" >/dev/null || exit 1
+  CMD ["/usr/local/bin/healthcheck.sh"]
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
