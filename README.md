@@ -12,7 +12,9 @@
 
 - Automatische Backups via Cron fuer daily, weekly und monthly
 - Manuelle Ausfuehrung per `docker exec` moeglich
-- Komprimierte Dumps als `*.sql.gz` mit Integritaetspruefung
+- Komprimierte Dumps als `*.sql.gz` mit Integritaetspruefung (gzip und Endmarke `-- Dump completed`)
+- Fehlgeschlagene oder unvollstaendige Dumps werden erkannt, nicht abgelegt und mit Exit-Code 2 bzw. 3 gemeldet
+- Kein Binaerlog auf dem Server noetig
 - Atomarer Write mit `.tmp` und `mv` gegen unvollstaendige Dateien
 - Retention Policy getrennt pro Backup Typ
 - Healthcheck ueber laufenden `crond` Prozess

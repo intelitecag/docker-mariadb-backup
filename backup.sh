@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+# Ohne pipefail zaehlt im Dump nur der Exit-Code von gzip, ein Abbruch von mariadb-dump bliebe unbemerkt.
+set -o pipefail
 
 if [ -z "${MARIADB_PASSWORD:-}" ]; then
     echo "$(date '+%Y-%m-%d %H:%M:%S') [backup] WARN: MARIADB_PASSWORD ist nicht gesetzt." >&2
@@ -44,6 +46,8 @@ TMP_PATH="${FINAL_PATH}.tmp"
 log "Backup gestartet."
 log "Ziel: ${FINAL_PATH}"
 
+# Kein --master-data und kein --flush-logs: Beide setzen ein aktives Binaerlog voraus,
+# ohne Binaerlog bricht mariadb-dump sonst gleich zu Beginn ab (Fehler 1381).
 if ! mariadb-dump \
     -h "${MARIADB_HOST:-mariadb}" \
     -P "${MARIADB_PORT:-3306}" \
@@ -55,8 +59,6 @@ if ! mariadb-dump \
     --routines \
     --triggers \
     --events \
-    --master-data=2 \
-    --flush-logs \
     --hex-blob \
     --default-character-set=utf8mb4 | gzip -9 > "${TMP_PATH}"; then
     rm -f "${TMP_PATH}"
@@ -64,7 +66,8 @@ if ! mariadb-dump \
     exit 2
 fi
 
-if ! gzip -t "${TMP_PATH}"; then
+# Ein vollstaendiger Dump endet mit der Zeile "-- Dump completed".
+if ! gzip -t "${TMP_PATH}" || ! gzip -dc "${TMP_PATH}" | tail -n 1 | grep -q '^-- Dump completed'; then
     rm -f "${TMP_PATH}"
     log "Integritaetspruefung fehlgeschlagen."
     exit 3
